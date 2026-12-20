@@ -1,0 +1,89 @@
+name: projeto-pedidos
+
+services:
+
+  mongodb:
+    image: mongo:8.0
+    container_name: pedidos-mongodb
+    restart: unless-stopped
+    ports:
+      - "27018:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: software
+      MONGO_INITDB_ROOT_PASSWORD: software
+      MONGO_INITDB_DATABASE: bd_pedidos
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - pedidos-network
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --username
+        - software
+        - --password
+        - software
+        - --authenticationDatabase
+        - admin
+        - --eval
+        - "db.adminCommand('ping').ok"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  mongo-express:
+    image: mongo-express:1.0.2
+    container_name: pedidos-mongo-express
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://software:software@mongodb:27017/?authSource=admin
+      ME_CONFIG_BASICAUTH_USERNAME: software
+      ME_CONFIG_BASICAUTH_PASSWORD: software
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - pedidos-network
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: pedidos-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: software
+      RABBITMQ_DEFAULT_PASS: software
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - pedidos-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: pedidos-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - pedidos-network
+
+volumes:
+  mongodb_data:
+  rabbitmq_data:
+
+networks:
+  pedidos-network:
+    driver: bridge
