@@ -1,3 +1,41 @@
+server:
+  port: 8084
+
 spring:
   application:
     name: api-pedidos
+
+  data:
+    mongodb:
+      uri: mongodb://software:software@localhost:27018/bd_pedidos?authSource=admin
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: software
+    password: software
+
+  mail:
+    host: localhost
+    port: 1025
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      chat:
+        options:
+          model: gpt-4o-mini
+          temperature: 0.5
+
+app:
+  rabbitmq:
+    queue: pedidos-confirmados
+
+  mail:
+    from: pedidos@software.com
